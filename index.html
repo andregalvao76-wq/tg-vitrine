@@ -162,7 +162,7 @@ g("ms-close").addEventListener("click",function(e){e.preventDefault();g("ms-pop"
 document.addEventListener("click",function(e){var ms=g("ms-bairro");if(ms&&!ms.contains(e.target))g("ms-pop").classList.remove("open");});
 var PAGE=48;
 function cardHTML(d,i){var ph=d.img?'<div class="ph" style="background-image:url(\''+d.img+'\')"><span class="src '+d.src+'">'+d.fonte+'</span></div>':'<div class="ph pl"><span class="src '+d.src+'">'+d.fonte+'</span><b>Tuesta & Galvão</b><small>fotos sob consulta</small></div>';
- var mini=[];if(d.q!=null)mini.push(d.q+" quartos");if(d.ar!=null)mini.push(d.ar+" m²");
+ var mini=[];if(d.q!=null)mini.push(d.q+" quartos");if(d.ar!=null)mini.push(d.ar+" m²");mini.push("Ref. "+d.ref);
  var href="?i="+encodeURIComponent(d.fonte+"__"+d.ref);
  return '<a class="card" href="'+href+'" target="_blank" rel="noopener">'+ph+'<div class="cb"><span class="tipo">'+cap(d.tipo)+'</span><span class="preco">'+d.precoTxt+'</span><span class="bairro">'+bdisp(d)+'</span><span class="mini">'+mini.join(" · ")+'</span></div></a>';}
 function renderMore(){if(!window.CUR)return;var start=window.SHOWN||0,slice=window.CUR.slice(start,start+PAGE);if(!slice.length)return;var h="";for(var j=0;j<slice.length;j++)h+=cardHTML(slice[j],start+j);g("grid").insertAdjacentHTML("beforeend",h);window.SHOWN=start+slice.length;}
@@ -182,7 +182,7 @@ function drawMosaic(){var mo=g("fmosaic");if(!FOTOS.length){mo.style.display="no
  h+='<div class="mcount">📷 '+FOTOS.length+'</div>';mo.innerHTML=h;}
 function openFicha(d,standalone){var bd=bdisp(d);FOTOS=(d.fotos&&d.fotos.length)?d.fotos.slice():(d.img?[d.img]:[]);drawMosaic();
  g("ft").textContent=cap(d.tipo)+(d.q!=null?" com "+d.q+" quarto"+(d.q>1?"s":""):"")+" à venda em "+bd+", "+(d.cidade||"Curitiba");
- g("floc").textContent=bd+" · "+(d.cidade||"Curitiba")+"/PR";
+ g("floc").textContent=bd+" · "+(d.cidade||"Curitiba")+"/PR · Ref. "+d.fonte+" "+d.ref;
  var sp="";if(d.q!=null)sp+='<div class="fspec">'+SVG.quartos+' '+d.q+' <small>quartos</small></div>';if(d.ar!=null)sp+='<div class="fspec">'+SVG.area+' '+d.ar+' <small>m²</small></div>';if(d.vg!=null)sp+='<div class="fspec">'+SVG.vaga+' '+d.vg+' <small>vaga'+(d.vg>1?"s":"")+'</small></div>';g("fspecs").innerHTML=sp;
  var dw=g("fdescwrap");if(d.descricao){dw.style.display="block";g("fdesc").textContent=d.descricao;}else dw.style.display="none";
  g("fpreco").textContent=d.precoTxt;
