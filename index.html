@@ -122,6 +122,10 @@ var __single=new URLSearchParams(location.search).get("i");
 /* registro de cliques vindos de e-mail/campanha (so quando o link traz utm_campaign) */
 (function(){try{var q=new URLSearchParams(location.search),c=q.get("utm_campaign");if(!c)return;var b=JSON.stringify({i:q.get("i")||"",c:c,s:q.get("utm_source")||"",m:q.get("utm_medium")||""}),u="https://tg-cliques.andregalvao76.workers.dev/c";if(navigator.sendBeacon){navigator.sendBeacon(u,new Blob([b],{type:"text/plain"}));}else{fetch(u,{method:"POST",body:b,keepalive:true,headers:{"content-type":"text/plain"}});}}catch(e){}})();
 function cap(s){return (s||"").charAt(0).toUpperCase()+(s||"").slice(1);}
+// O endereço do imóvel não pode dizer de que rede ele veio nem qual é a
+// referência dela. A API manda um código opaco; o formato antigo fica só
+// como rede de segurança caso a API venha de um cache velho.
+function idPublico(d){return d.slug||(d.fonte+"__"+d.ref);}
 function inum(x){x=parseInt(x);return isNaN(x)?null:x;}
 function v(id){return document.getElementById(id).value;}
 function g(id){return document.getElementById(id);}
@@ -134,7 +138,7 @@ function titlePT(s){return (s||"").toLowerCase().split(/\s+/).filter(Boolean).ma
 function accScore(s){return ((s||"").match(/[áàâãéêíóôõúüç]/gi)||[]).length;}
 function bdisp(d){return d.bairroDisp||titlePT(d.bairro);}
 function mapRow(x){return {
- fonte:x.fonte,src:srcOf(x.fonte),tipo:x.tipo,bairro:x.bairro,cidade:x.cidade||"Curitiba",ref:x.ref,precoTxt:(x.preco?(x.preco_txt||("R$ "+x.preco.toLocaleString("pt-BR"))):"Sob consulta"),preco:x.preco||0,
+ fonte:x.fonte,src:srcOf(x.fonte),tipo:x.tipo,bairro:x.bairro,cidade:x.cidade||"Curitiba",ref:x.ref,slug:x.slug||null,precoTxt:(x.preco?(x.preco_txt||("R$ "+x.preco.toLocaleString("pt-BR"))):"Sob consulta"),preco:x.preco||0,
  q:x.quartos,vg:x.vagas,ar:x.area,img:x.img,fotos:(function(){if(Array.isArray(x.fotos))return x.fotos;try{return x.fotos?JSON.parse(x.fotos):[];}catch(e){return [];}})(),descricao:x.descricao||null,propria:!!x.propria};}
 function bootList(){fetch(API+"/api/imoveis").then(function(r){return r.json();}).then(function(d){DATA=d.map(mapRow);
  var best={},disp={};
@@ -142,9 +146,14 @@ function bootList(){fetch(API+"/api/imoveis").then(function(r){return r.json();}
  DATA.forEach(function(x){x.bkey=bkey(x.bairro);x.bairroDisp=disp[x.bkey]||titlePT(x.bairro);});
  window.BLIST=Object.keys(disp).map(function(k){return {key:k,label:disp[k]};}).sort(function(a,b){return a.label.localeCompare(b.label,"pt");});
  fill("f-tipo",DATA.map(function(d){return d.tipo;}));buildBairros();render();}).catch(function(){g("count").textContent="Não foi possível carregar os imóveis agora.";});}
-function bootFicha(sel){var p=sel.split("__"),fonte=p[0],ref=p.slice(1).join("__");
+function bootFicha(sel){
+ // código novo (opaco) vai em ?i=; o formato antigo Rede__ref ainda abre,
+ // para não quebrar link que alguém já tenha salvo ou mandado
+ var antigo=sel.indexOf("__")>-1, consulta;
+ if(antigo){var p=sel.split("__");consulta="?fonte="+encodeURIComponent(p[0])+"&ref="+encodeURIComponent(p.slice(1).join("__"));}
+ else{consulta="?i="+encodeURIComponent(sel);}
  var intro=document.querySelector(".intro");if(intro)intro.style.display="none";var flt=document.querySelector(".filters");if(flt)flt.style.display="none";var cnt=document.querySelector(".count");if(cnt)cnt.style.display="none";var gr=g("grid");if(gr)gr.style.display="none";
- fetch(API+"/ficha?fonte="+encodeURIComponent(fonte)+"&ref="+encodeURIComponent(ref)+"&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(f){
+ fetch(API+"/ficha"+consulta+"&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(f){
   if(!f||f.erro){document.body.innerHTML='<div style="max-width:560px;margin:60px auto;padding:0 20px;font-family:Sora,sans-serif;text-align:center"><h2>Imóvel não encontrado</h2><p>Este anúncio pode não estar mais disponível.</p><a href="./" style="color:#22323f;font-weight:700">← Ver todos os imóveis</a></div>';return;}
   var d=mapRow(f);openFicha(d,true);document.title=cap(d.tipo)+" em "+bdisp(d)+" — Tuesta & Galvão";
  }).catch(function(){document.body.innerHTML='<div style="max-width:560px;margin:60px auto;padding:0 20px;font-family:Sora,sans-serif;text-align:center"><h2>Não foi possível carregar o imóvel</h2><a href="./" style="color:#22323f;font-weight:700">← Ver todos os imóveis</a></div>';});}
@@ -165,7 +174,7 @@ document.addEventListener("click",function(e){var ms=g("ms-bairro");if(ms&&!ms.c
 var PAGE=48;
 function cardHTML(d,i){var ph=d.img?'<div class="ph" style="background-image:url(\''+d.img+'\')"><span class="src '+d.src+'">'+d.fonte+'</span></div>':'<div class="ph pl"><span class="src '+d.src+'">'+d.fonte+'</span><b>Tuesta & Galvão</b><small>fotos sob consulta</small></div>';
  var mini=[];if(d.q!=null)mini.push(d.q+" quartos");if(d.ar!=null)mini.push(d.ar+" m²");mini.push("Ref. "+d.ref);
- var href="?i="+encodeURIComponent(d.fonte+"__"+d.ref);
+ var href="?i="+encodeURIComponent(idPublico(d));
  return '<a class="card" href="'+href+'" target="_blank" rel="noopener">'+ph+'<div class="cb"><span class="tipo">'+cap(d.tipo)+'</span><span class="preco">'+d.precoTxt+'</span><span class="bairro">'+bdisp(d)+'</span><span class="mini">'+mini.join(" · ")+'</span></div></a>';}
 function renderMore(){if(!window.CUR)return;var start=window.SHOWN||0,slice=window.CUR.slice(start,start+PAGE);if(!slice.length)return;var h="";for(var j=0;j<slice.length;j++)h+=cardHTML(slice[j],start+j);g("grid").insertAdjacentHTML("beforeend",h);window.SHOWN=start+slice.length;}
 function render(){var fonte=v("f-fonte"),tipo=v("f-tipo"),q=inum(v("f-q")),pmin=inum(v("f-pmin")),pmax=inum(v("f-pmax")),ord=v("f-ord"),bs=window.BSEL;
@@ -189,7 +198,7 @@ function openFicha(d,standalone){var bd=bdisp(d);FOTOS=(d.fotos&&d.fotos.length)
  var dw=g("fdescwrap");if(d.descricao){dw.style.display="block";g("fdesc").textContent=d.descricao;}else dw.style.display="none";
  g("fpreco").textContent=d.precoTxt;
  g("fcontato").href=waLink(d,"Pode me passar mais informações?");g("fvisitar").href=waLink(d,"Gostaria de agendar uma visita.");
- var surl=location.origin+location.pathname.replace(/[^\/]*$/,"")+"?i="+encodeURIComponent(d.fonte+"__"+d.ref);
+ var surl=location.origin+location.pathname.replace(/[^\/]*$/,"")+"?i="+encodeURIComponent(idPublico(d));
  g("fshare").href="https://wa.me/?text="+encodeURIComponent("Dá uma olhada neste imóvel que achei na Tuesta & Galvão: "+cap(d.tipo)+(d.q!=null?" com "+d.q+" quarto"+(d.q>1?"s":""):"")+" em "+bd+" — "+d.precoTxt+". "+surl);
  g("favi").innerHTML=d.propria?"🏠 Imóvel do nosso estoque (Rede Urbana).":"🤝 Imóvel de rede parceira — algumas fotos podem exibir a marca da imobiliária de origem. A negociação é sempre conduzida pela Tuesta & Galvão.";
  g("fdisp").innerHTML="🔒 Negociação e visita conduzidas pela Tuesta & Galvão.";
