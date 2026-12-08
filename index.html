@@ -119,6 +119,8 @@ footer{background:#fff;border-top:1px solid var(--line);color:var(--muted);font-
 <script>
 var WA="5541997875727";var API="https://tg-estoque.andregalvao76.workers.dev";var DATA=[];
 var __single=new URLSearchParams(location.search).get("i");
+/* registro de cliques vindos de e-mail/campanha (so quando o link traz utm_campaign) */
+(function(){try{var q=new URLSearchParams(location.search),c=q.get("utm_campaign");if(!c)return;var b=JSON.stringify({i:q.get("i")||"",c:c,s:q.get("utm_source")||"",m:q.get("utm_medium")||""}),u="https://tg-cliques.andregalvao76.workers.dev/c";if(navigator.sendBeacon){navigator.sendBeacon(u,new Blob([b],{type:"text/plain"}));}else{fetch(u,{method:"POST",body:b,keepalive:true,headers:{"content-type":"text/plain"}});}}catch(e){}})();
 function cap(s){return (s||"").charAt(0).toUpperCase()+(s||"").slice(1);}
 function inum(x){x=parseInt(x);return isNaN(x)?null:x;}
 function v(id){return document.getElementById(id).value;}
